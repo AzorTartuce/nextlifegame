@@ -92,9 +92,9 @@ describe('escola e estudos', () => {
 });
 
 describe('mais carreiras e cursos', () => {
-  it('há mais de 35 carreiras e 16 cursos, todos coerentes', () => {
+  it('há mais de 35 carreiras e 18 cursos, todos coerentes', () => {
     expect(CAREERS.length).toBeGreaterThanOrEqual(35);
-    expect(Object.keys(COURSES).length).toBe(16);
+    expect(Object.keys(COURSES).length).toBe(18);
     expect(new Set(CAREERS.map((c) => c.id)).size).toBe(CAREERS.length);
     for (const c of CAREERS) {
       expect(c.levels.length).toBeGreaterThanOrEqual(3);

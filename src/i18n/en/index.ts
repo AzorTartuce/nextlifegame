@@ -3,3 +3,8 @@ import './dados';
 import './ui';
 import './legal';
 import './tutorial';
+import './profissoes';
+import './empresas';
+import './crime';
+import './godmode';
+import './politica';

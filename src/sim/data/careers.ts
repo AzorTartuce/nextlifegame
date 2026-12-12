@@ -131,6 +131,26 @@ CAREERS.push(
   mk('docencia', 'Ensino superior', '🎓', 38, 1.1, { degree: 'educacao', inteligencia: 70 }, [['Professor(a) assistente', 5500], ['Professor(a) adjunto(a)', 9000], ['Catedrático(a)', 15000]], { cleanRecord: true }),
   mk('moda', 'Estilismo', '🧵', 40, 1.2, { degree: 'artes' }, [['Assistente de estilo', 2800], ['Estilista', 6500], ['Diretor(a) criativo(a)', 18000]]),
   mk('fotografia', 'Fotografia', '📷', 38, 1.0, { minAge: 16 }, [['Fotógrafo(a) iniciante', 2000], ['Fotógrafo(a) profissional', 6000], ['Fotógrafo(a) de moda', 12000]]),
+  // Tecnologia e digital
+  mk('ciberseguranca', 'Cibersegurança', '🛡️', 42, 1.4, { degree: 'tecnologia', inteligencia: 62 }, [['Analista de segurança Jr', 4500], ['Analista de segurança', 8000], ['Pentester sênior', 14000], ['CISO', 26000]], { cleanRecord: true }),
+  mk('dados', 'Ciência de dados', '📊', 40, 1.2, { degree: 'tecnologia', inteligencia: 65 }, [['Analista de dados', 4500], ['Cientista de dados', 9500], ['Cientista de dados sênior', 16000], ['Head de dados', 27000]]),
+  mk('games', 'Desenvolvimento de games', '🎮', 44, 1.3, { degree: 'tecnologia', inteligencia: 50 }, [['Dev de games Jr', 3500], ['Dev de games', 7000], ['Game designer sênior', 12500], ['Diretor(a) de estúdio', 24000]]),
+  mk('esports', 'Streaming e eSports', '🕹️', 40, 1.3, { minAge: 14, carisma: 50, inteligencia: 40 }, [['Streamer iniciante', 1200], ['Jogador(a) semiprofissional', 3000], ['Pro player', 9000], ['Lenda dos eSports', 30000]]),
+  mk('dj', 'DJ e produção musical', '🎧', 32, 1.1, { minAge: 16, carisma: 50 }, [['DJ de festas', 1800], ['DJ residente', 4000], ['Produtor(a) musical', 9000], ['DJ internacional', 28000]]),
+  // Ofícios
+  mk('encanador', 'Encanamento', '🚰', 44, 1.0, { minAge: 18 }, [['Ajudante de encanador', 1800], ['Encanador(a)', 3300], ['Mestre encanador(a)', 5400], ['Dono(a) de empresa de reparos', 8500]]),
+  mk('padaria', 'Padaria', '🥖', 44, 1.0, { minAge: 16 }, [['Ajudante de padaria', 1600], ['Padeiro(a)', 2500], ['Mestre padeiro(a)', 4200], ['Dono(a) de padaria', 8000]]),
+  mk('construcao', 'Construção civil', '🧱', 48, 1.2, { minAge: 18, saude: 55 }, [['Servente de obra', 1700], ['Pedreiro(a)', 2800], ['Mestre de obras', 5000], ['Empreiteiro(a)', 10000]]),
+  mk('pesca', 'Pesca', '🎣', 48, 1.1, { minAge: 16, saude: 55 }, [['Ajudante de pesca', 1600], ['Pescador(a)', 2400], ['Mestre de traineira', 4500], ['Dono(a) de frota pesqueira', 9500]]),
+  mk('cabeleireiro', 'Cabelo e beleza', '💇', 40, 1.0, { minAge: 16 }, [['Auxiliar de salão', 1600], ['Cabeleireiro(a)', 2800], ['Hair stylist', 5000], ['Dono(a) de salão', 9500]]),
+  mk('tatuagem', 'Tatuagem', '🖋️', 36, 1.0, { minAge: 18 }, [['Aprendiz de tatuador(a)', 1800], ['Tatuador(a)', 4200], ['Tatuador(a) renomado(a)', 9000], ['Dono(a) de estúdio de tatuagem', 16000]]),
+  mk('paramedico', 'Resgate e emergência', '🚑', 48, 1.5, { edu: 'medio', minAge: 20, saude: 65 }, [['Socorrista', 2800], ['Paramédico(a)', 4200], ['Coordenador(a) de resgate', 7500]], { cleanRecord: true }),
+  // Carreiras de prestígio e palavra
+  mk('diplomacia', 'Diplomacia', '🌐', 40, 1.3, { degree: 'relacoes', inteligencia: 65 }, [['Assessor(a) diplomático(a)', 6000], ['Secretário(a) de embaixada', 9500], ['Cônsul', 16000], ['Embaixador(a)', 28000]], { cleanRecord: true }),
+  mk('traducao', 'Tradução e interpretação', '🗣️', 38, 1.1, { degree: 'letras' }, [['Revisor(a)', 2500], ['Tradutor(a)', 4800], ['Intérprete de conferência', 9500]]),
+  mk('escritor', 'Literatura', '✍️', 36, 1.0, { minAge: 16, inteligencia: 50 }, [['Redator(a)', 2600], ['Autor(a) publicado(a)', 5000], ['Autor(a) best-seller', 14000], ['Imortal da literatura', 30000]]),
+  mk('chef_tv', 'Culinária na TV', '📺', 40, 1.3, { degree: 'gastronomia', carisma: 60 }, [['Cozinheiro(a) de bastidores', 3500], ['Apresentador(a) de culinária', 8000], ['Chef de TV', 16000], ['Celebridade da culinária', 32000]]),
+  mk('criminalista', 'Direito criminal', '🔨', 46, 1.5, { degree: 'direito', inteligencia: 62 }, [['Estagiário(a) criminalista', 2200], ['Advogado(a) criminalista Jr', 6500], ['Advogado(a) criminalista', 14000], ['Sócio(a) de banca criminal', 32000]], { cleanRecord: true }),
 );
 
 export const careerById = (id: string) => CAREERS.find((c) => c.id === id)!;
@@ -154,4 +174,6 @@ export const COURSES: Record<CourseId, { name: string; icon: string; months: num
   ciencias: { name: 'Ciências (Física e Química)', icon: '🔬', months: 48, minInt: 55 },
   contabilidade: { name: 'Ciências Contábeis', icon: '🧮', months: 48, minInt: 40 },
   gastronomia: { name: 'Gastronomia', icon: '👨‍🍳', months: 36, minInt: 30 },
+  relacoes: { name: 'Relações Internacionais', icon: '🌐', months: 48, minInt: 55 },
+  letras: { name: 'Letras', icon: '🗣️', months: 48, minInt: 40 },
 };

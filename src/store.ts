@@ -7,12 +7,13 @@ import { ensureLife } from './sim/systems/lifestate';
 import { ensureShop, type CartLine } from './sim/systems/shop';
 import { act, advance, choose, continueAsHeir, newGame, type NewGameOptions } from './sim/game';
 import { autoAgenda } from './sim/systems/casual';
+import { godOffice, godSkipToAge } from './sim/systems/godsim';
 import type { ActivityId, Deltas, GameState } from './sim/types';
 
 const SAVE_KEY = 'nextlife.save.v1';
 
 export type Tab = 'vida' | 'rotina' | 'carreira' | 'empresa' | 'celular' | 'pessoas';
-export type App = 'bolsa' | 'loja' | 'viagens' | 'lazer' | 'saude' | 'cassino' | 'rua' | 'pets' | 'ajustes' | null;
+export type App = 'bolsa' | 'loja' | 'viagens' | 'lazer' | 'saude' | 'cassino' | 'rua' | 'pets' | 'renda' | 'ajustes' | null;
 
 interface Store {
   game: GameState | null;
@@ -40,7 +41,7 @@ interface Store {
   setTutorialStep: (n: number) => void;
   closeTutorial: () => void;
   cart: CartLine[];
-  start: (opts: NewGameOptions) => void;
+  start: (opts: NewGameOptions & { skipToAge?: number; office?: number }) => void;
   advance: () => void;
   choose: (index: number) => void;
   dismissResult: () => void;
@@ -208,7 +209,11 @@ export const useGame = create<Store>((set, get) => {
     },
 
     start: (opts) => {
-      const g = newGame({ ...opts, premium: get().premium });
+      let g = newGame({ ...opts, premium: get().premium });
+      if (get().premium) {
+        if (opts.skipToAge) g = act(g, godSkipToAge, opts.skipToAge).state;
+        if (opts.office !== undefined && !g.dead) g = act(g, godOffice, opts.office).state;
+      }
       set((s) => ({ game: g, playing: false, tab: 'vida', pulse: null, cart: [], app: null, tutorial: { open: !s.tutorial.seen, step: 0, seen: s.tutorial.seen } }));
       if (get().casual && get().autopilot) get().applyAutopilot();
       persist(get().game);

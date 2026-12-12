@@ -6,6 +6,7 @@ import { triggerEvent, resolvePending } from './storylets/engine';
 import './storylets/content';
 import { emptyAgenda, agendaTick } from './systems/agenda';
 import { checkAmbitions } from './systems/ambitions';
+import { rendaTick } from './systems/renda';
 import { careerTick, educationTick, refreshOffers } from './systems/career';
 import { companyTick } from './systems/company';
 import { checkDeath, createFamily, lifeTick } from './systems/life';
@@ -13,6 +14,7 @@ import { blankMarket, emptyPortfolio, inheritLongs, initMarket, marketTick, sett
 import { healthTick } from './systems/health';
 import { petsTick } from './systems/pets';
 import { crimeTick } from './systems/crime';
+import { crimeOpsTick } from './systems/crimeops';
 import { specialTick } from './systems/special';
 import { emptyShop, inheritShop, initShop, shopTick } from './systems/shop';
 import { applyTalent } from './systems/god';
@@ -136,9 +138,11 @@ function monthTick(g: GameState, acc: Deltas) {
   lifeTick(g, acc);
   marketTick(g, acc);
   shopTick(g, acc);
+  rendaTick(g, acc);
   healthTick(g, acc);
   petsTick(g, acc);
   crimeTick(g, acc);
+  crimeOpsTick(g, acc);
   specialTick(g, acc);
 
   const age = ageYears(g);

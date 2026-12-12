@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { fmtNum, t, tp } from '../../i18n';
 import { formatMoney } from '../../sim/core';
 import { LAWS, OFFICES, lawById, partyById } from '../../sim/data/politics';
-import { officeName } from '../../sim/systems/politics';
+import { billForecast, officeName } from '../../sim/systems/politics';
 import { INSTRUMENTS, SPORTS, TIER_NAMES, acting, music, space, sport } from '../../sim/systems/special';
 import type { GameState } from '../../sim/types';
 import { ActionMenu } from '../components/ActionMenu';
@@ -57,6 +57,17 @@ function Politics({ g }: { g: GameState }) {
           <Row label={t('Mandatos cumpridos')}>{p.terms}</Row>
           <Row label={t('Escândalos')}>{p.scandals}/3</Row>
           {p.laws.length > 0 && <div className="small muted" style={{ marginTop: 8 }}>{t('Leis em vigor')}: {p.laws.map((id) => `${lawById(id).icon} ${t(lawById(id).name)}`).join(' · ')}</div>}
+          {p.bill && (
+            <div className="small" style={{ marginTop: 8 }}>
+              ⚖️ <b>{t('Projeto em votação')}:</b> {lawById(p.bill.id).icon} {t(lawById(p.bill.id).name)}
+              <div className="muted">{t('Votação em {n} meses · chance estimada {v}%', { n: p.bill.left, v: billForecast(g, p.bill.id, p.bill.bonus) })}</div>
+            </div>
+          )}
+          {!!p.votes?.length && (
+            <div className="small muted" style={{ marginTop: 8 }}>
+              {t('Votações recentes')}: {p.votes.slice(0, 3).map((v) => `${lawById(v.law).icon} ${v.yes}/${v.seats} ${v.passed ? '✅' : '❌'}`).join(' · ')}
+            </div>
+          )}
           {p.campaign && (
             <div style={{ marginTop: 10 }}>
               <div className="stat-label"><span>🗳️ {t('Campanha para {o}', { o: t(officeName(g, p.campaign.office)) })} · {tp(p.campaign.months, '{n} mês', '{n} meses')}</span><b>{Math.round(p.campaign.support)}%</b></div>

@@ -87,11 +87,29 @@ export const LAWS: LawDef[] = [
   { id: 'aumentar_impostos', name: 'Aumentar impostos', en: 'Raise taxes', icon: '💸', desc: 'Mais imposto de renda para financiar o Estado. Impopular.', enDesc: 'Higher income tax to fund the state. Unpopular.', approval: -6, against: 'cortar_impostos', effect: { tax: 0.03, market: -0.001 } },
   { id: 'saude_publica', name: 'Investir em saúde pública', en: 'Invest in public health', icon: '🏥', desc: 'Menos mortes e mais gente atendida.', enDesc: 'Fewer deaths and more people treated.', approval: 4, effect: { mortality: 0.92 } },
   { id: 'educacao', name: 'Investir em educação', en: 'Invest in education', icon: '🎓', desc: 'Escolas melhores: todo mundo aprende mais rápido.', enDesc: 'Better schools: everyone learns faster.', approval: 3, effect: { learn: 1.15 } },
-  { id: 'seguranca', name: 'Reforçar a segurança', en: 'Strengthen security', icon: '🚓', desc: 'Mais policiais, mais prisões. Mais pena para quem erra.', enDesc: 'More police, more arrests. Harsher on offenders.', approval: 3, effect: { arrest: 1.3 } },
+  { id: 'seguranca', name: 'Reforçar a segurança', en: 'Strengthen security', icon: '🚓', desc: 'Mais policiais, mais prisões. Mais pena para quem erra.', enDesc: 'More police, more arrests. Harsher on offenders.', approval: 3, against: 'anistia', effect: { arrest: 1.3 } },
   { id: 'infraestrutura', name: 'Obras de infraestrutura', en: 'Infrastructure works', icon: '🌉', desc: 'Pontes, estradas e portos: a economia respira.', enDesc: 'Bridges, roads and ports: the economy breathes.', approval: 3, effect: { price: -0.0006, market: 0.001 } },
   { id: 'assistencia', name: 'Programa de assistência social', en: 'Social assistance program', icon: '🤲', desc: 'Renda para quem mais precisa. Popular, mas puxa os preços.', enDesc: 'Income for those who need it most. Popular, but pushes prices.', approval: 6, effect: { price: 0.0004 } },
   { id: 'cortar_gastos', name: 'Cortar gastos públicos', en: 'Cut public spending', icon: '🔪', desc: 'Contas em ordem e investidores felizes. Eleitores, nem tanto.', enDesc: 'Books in order and happy investors. Voters, not so much.', approval: -4, effect: { market: 0.003 } },
+  { id: 'anistia', name: 'Anistia e penas alternativas', en: 'Amnesty and alternative sentences', icon: '🕊️', desc: 'Menos prisões e penas mais leves. Divide opiniões.', enDesc: 'Fewer arrests and lighter sentences. Divisive.', approval: -3, against: 'seguranca', effect: { arrest: 0.75 } },
+  { id: 'saneamento', name: 'Saneamento básico para todos', en: 'Basic sanitation for all', icon: '🚰', desc: 'Água tratada e esgoto: menos doenças e menos mortes.', enDesc: 'Clean water and sewage: fewer diseases and deaths.', approval: 3, effect: { mortality: 0.95 } },
+  { id: 'bolsa_estudo', name: 'Bolsas de estudo', en: 'Study grants', icon: '📖', desc: 'Mais gente estudando e aprendendo, com um pouco de pressão nos preços.', enDesc: 'More people studying and learning, with slight price pressure.', approval: 3, effect: { learn: 1.08, price: 0.0002 } },
+  { id: 'incentivo_empresas', name: 'Incentivo a empresas', en: 'Business incentives', icon: '🏭', desc: 'Impostos menores para quem empreende; a bolsa gosta.', enDesc: 'Lower taxes for entrepreneurs; the stock market likes it.', approval: 1, effect: { tax: -0.01, market: 0.002, price: 0.0002 } },
 ];
+
+/** Posição ideológica de cada lei: -1 progressista, 0 neutra, 1 conservadora. Define quem vota a favor. */
+export const LAW_LEAN: Record<string, number> = {
+  cortar_impostos: 1, aumentar_impostos: -1, saude_publica: -0.6, educacao: -0.2, seguranca: 0.8, infraestrutura: 0,
+  assistencia: -0.8, cortar_gastos: 1, anistia: -0.7, saneamento: -0.2, bolsa_estudo: -0.3, incentivo_empresas: 0.7,
+};
+
+/** Cadeiras da casa que vota as leis, por cargo (vereador, prefeito, deputado, governador, chefe de governo). */
+export const SEATS = [15, 15, 120, 40, 150];
+/** Meses de tramitação por cargo. */
+export const VOTE_MONTHS = [1, 2, 3, 2, 3];
+/** Cargos do Executivo têm mais facilidade (veto, controle da pauta, cargos a distribuir). */
+export const EXECUTIVE = [false, true, false, true, true];
+
 export const lawById = (id: string) => LAWS.find((l) => l.id === id)!;
 
 /** Efeito somado das leis em vigor (neutro se o jogador não for político). */

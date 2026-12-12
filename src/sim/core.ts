@@ -208,5 +208,5 @@ export function companyValuation(g: GameState): number {
   if (!c) return 0;
   const recent = c.history.slice(-6);
   const avgProfit = recent.length ? recent.reduce((s, m) => s + m.profit, 0) / recent.length : 0;
-  return Math.max(0, Math.round(c.cash + Math.max(0, avgProfit) * 12 * 3 + c.branches * 5000 * (c.reputation / 50)));
+  return Math.max(0, Math.round(c.cash - (c.debt ?? 0) + Math.max(0, avgProfit) * 12 * 3 + c.branches * 5000 * (c.reputation / 50)));
 }

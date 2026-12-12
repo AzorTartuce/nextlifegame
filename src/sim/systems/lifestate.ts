@@ -1,7 +1,13 @@
 import { clamp } from '../core';
 import { gauss } from '../rng';
-import type { GameState, LifeState } from '../types';
+import type { CrimeExt, GameState, LifeState, RendaState } from '../types';
 import { t } from '../../i18n';
+
+export const defaultRenda = (): RendaState => ({ rep: 0, gigs: 0, assets: [], channel: null, stock: [], month: 0, total: 0 });
+
+export const defaultCrimeExt = (): CrimeExt => ({
+  dirty: 0, ops: [], crew: 0, turf: 0, rep: 0, lawyer: false, cop: 0, bribes: 0, laundered: 0, seized: 0, bail: false, juvRecord: 0, reform: false, probation: 0, lastLaunder: -999,
+});
 
 export function defaultLife(): LifeState {
   return {
@@ -12,10 +18,11 @@ export function defaultLife(): LifeState {
     counters: {},
     licenses: {},
     health: { conditions: [], addictions: {}, rehabLeft: 0, martial: null, gym: false, lastCheckup: -999 },
-    crime: { record: 0, heat: 0, prison: null, fugitive: false, gang: null, informant: false, weapon: false, last: null, trial: null, mafiaMissions: 0 },
+    crime: { record: 0, heat: 0, prison: null, fugitive: false, gang: null, informant: false, weapon: false, last: null, trial: null, mafiaMissions: 0, ext: defaultCrimeExt() },
     special: { music: null, acting: null, sport: null, politics: null, space: null },
     pets: [],
     travel: { visited: [], trips: 0, lastTrip: -999 },
+    renda: defaultRenda(),
   };
 }
 
@@ -27,9 +34,10 @@ export function ensureLife(g: GameState) {
     ...d,
     ...cur,
     health: { ...d.health, ...cur.health },
-    crime: { ...d.crime, ...cur.crime },
+    crime: { ...d.crime, ...cur.crime, ext: { ...d.crime.ext, ...cur.crime?.ext } },
     special: { ...d.special, ...cur.special },
     travel: { ...d.travel, ...cur.travel },
+    renda: { ...d.renda, ...cur.renda, assets: cur.renda?.assets ?? [], stock: cur.renda?.stock ?? [] },
     counters: { ...cur.counters },
     licenses: { ...cur.licenses },
     pets: cur.pets ?? [],

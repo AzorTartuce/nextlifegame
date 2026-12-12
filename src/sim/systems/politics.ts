@@ -1,6 +1,6 @@
 import { addEn, t } from '../../i18n';
 import { ageYears, changeMoney, changeStats, clamp, formatMoney, pushFeed } from '../core';
-import { HEAD_TITLE, LAWS, OFFICES, lawById, partyById, type OfficeDef } from '../data/politics';
+import { EXECUTIVE, HEAD_TITLE, LAWS, LAW_LEAN, OFFICES, SEATS, VOTE_MONTHS, lawById, partyById, type OfficeDef } from '../data/politics';
 import { rint, rnd, rrange } from '../rng';
 import type { Deltas, GameState, PoliticsCareer } from '../types';
 import { showResult } from './actions';
@@ -69,12 +69,22 @@ export function joinParty(g: GameState, partyId: string) {
   pushFeed(g, '🗳️', t('Você se filiou: {p}.', { p: t(partyById(partyId).name) }), 'info');
 }
 
+/** Ficha limpa: condenações, prisão e fuga impedem de concorrer, de assumir e de continuar no cargo. */
+export function recordBlock(g: GameState): string | null {
+  const c = g.life.crime;
+  if (c.record > 0) return t('Ficha limpa é exigida.');
+  if (c.prison) return t('Quem está preso não pode exercer cargo.');
+  if (c.fugitive) return t('Fugitivo da justiça não pode exercer cargo.');
+  return null;
+}
+
 export function canRun(g: GameState, level: number): string | null {
   const p = politicsOf(g);
   const o = OFFICES[level];
   if (!p) return t('Filie-se a um partido primeiro.');
   if (p.campaign) return t('Já há uma campanha em andamento.');
-  if (g.life.crime.record > 0) return t('Ficha limpa é exigida.');
+  const rec = recordBlock(g);
+  if (rec) return rec;
   if (ageYears(g) < o.minAge) return t('A partir de {n} anos.', { n: o.minAge });
   const next = p.office + 1;
   if (level !== next && !(level === p.office && p.monthsLeft <= 8)) return t('Só dá para disputar o cargo seguinte ou a reeleição (nos últimos 8 meses).');
@@ -93,6 +103,7 @@ export function startCampaign(g: GameState, level: number): string {
 }
 
 function leaveOffice(p: PoliticsCareer) {
+  p.bill = null;
   p.office = -1;
   p.laws = [];
   p.monthsLeft = 0;
@@ -196,9 +207,18 @@ export function politicsTick(g: GameState, acc: Deltas) {
     c.support = clamp(c.support + (baseSupport(g, p, c.office) - c.support) * 0.06 + rrange(g, -1.5, 1.5));
     if (c.months <= 0) election(g, p);
   }
+  if (p.office >= 0 && recordBlock(g)) {
+    const name = t(officeName(g, p.office));
+    p.scandals += 1;
+    leaveOffice(p);
+    p.bill = null;
+    changeStats(g, { felicidade: -12, estresse: 10 });
+    pushFeed(g, '⚖️', t('Você perdeu o cargo de {o}: a condenação cassou o seu mandato.', { o: name }), 'bad');
+  }
   if (p.office >= 0) {
     const o = OFFICES[p.office];
     changeMoney(g, o.pay, acc);
+    billTick(g, p);
     const regime = g.market.regime.effect * 400;
     const target = 50 + p.laws.reduce((s, id) => s + (lawById(id)?.approval ?? 0), 0) + regime - p.scandals * 4;
     p.approval = clamp(p.approval + (target - p.approval) * 0.1 + rrange(g, -2, 2));
@@ -208,6 +228,87 @@ export function politicsTick(g: GameState, acc: Deltas) {
       pushFeed(g, o.icon, t('Seu mandato de {o} terminou.', { o: t(officeName(g, p.office)) }), 'info');
       leaveOffice(p);
     }
+  }
+}
+
+/** Chance de cada parlamentar votar a favor: ideologia do partido, aprovação, carisma, cargo e negociação. */
+export function billOdds(g: GameState, p: PoliticsCareer, lawId: string, bonus = 0): number {
+  const party = partyById(p.party);
+  const align = 1 - Math.abs(party.lean - (LAW_LEAN[lawId] ?? 0)) / 2;
+  const mood = (g.flags.polMood as number) ?? 0;
+  const popularity = lawById(lawId).approval / 100;
+  const pr = 0.22 + 0.34 * align + (p.approval - 50) / 220 + g.player.stats.carisma / 600 + popularity
+    + (EXECUTIVE[p.office] ? 0.08 : 0) + (p.terms > 1 ? 0.03 : 0) - mood * (LAW_LEAN[lawId] ?? 0) * 0.04 + bonus;
+  return clamp(pr, 0.08, 0.92);
+}
+
+/** Estimativa (em %) de aprovação do projeto, mostrada ao jogador. */
+export function billForecast(g: GameState, lawId: string, bonus = 0): number {
+  const p = politicsOf(g);
+  if (!p || p.office < 0) return 0;
+  return Math.round(billOdds(g, p, lawId, bonus) * 100);
+}
+
+/** Apresenta um projeto de lei ao legislativo. A votação acontece depois de alguns meses. */
+export function proposeLaw(g: GameState, id: string): string {
+  const p = politicsOf(g);
+  if (!p || p.office < 0) return t('Você não tem um cargo.');
+  const law = lawById(id);
+  if (!law) return t('Lei inexistente.');
+  if (p.bill) return t('Já há um projeto em votação.');
+  if (p.laws.includes(id)) return t('Essa lei já está em vigor.');
+  if ((p.blocked?.[id] ?? 0) > g.t) return t('O legislativo derrubou esse projeto há pouco. Espere para reapresentá-lo.');
+  const months = VOTE_MONTHS[p.office];
+  p.bill = { id, left: months, bonus: 0 };
+  const msg = t('Projeto enviado ao legislativo: {l}. A votação sai em {n} meses.', { l: t(law.name), n: months });
+  pushFeed(g, law.icon, msg, 'info');
+  return msg;
+}
+
+/** Negocia votos com os parlamentares. Comprar votos rende mais, mas pode virar escândalo. */
+export function lobbyBill(g: GameState, bribe: boolean): string {
+  const p = politicsOf(g);
+  if (!p?.bill) return t('Não há projeto em votação.');
+  if (bribe) {
+    p.bill.bonus = Math.min(0.22, p.bill.bonus + 0.14);
+    changeKarma(g, -6);
+    bump(g, 'crimes');
+    if (rnd(g) < 0.25 / luck(g)) {
+      p.scandals += 1;
+      p.approval = clamp(p.approval - 15);
+      if (p.scandals >= 3) { impeach(g, 'escandalo'); return ''; }
+      return t('A compra de votos vazou na imprensa: aprovação em queda.');
+    }
+    return t('Os votos foram comprados e ninguém soube.');
+  }
+  p.bill.bonus = Math.min(0.22, p.bill.bonus + 0.06);
+  return t('Você negociou cargos e emendas. O apoio ao projeto cresceu.');
+}
+
+/** Custo de negociar, proporcional ao cargo. */
+export const lobbyCost = (office: number) => 1500 * (office + 1) ** 2;
+
+function billTick(g: GameState, p: PoliticsCareer) {
+  const b = p.bill;
+  if (!b) return;
+  b.left -= 1;
+  if (b.left > 0) return;
+  p.bill = null;
+  const law = lawById(b.id);
+  const seats = SEATS[p.office];
+  const pr = billOdds(g, p, b.id, b.bonus);
+  let yes = 0;
+  for (let i = 0; i < seats; i++) if (rnd(g) < pr) yes += 1;
+  const passed = yes > seats / 2;
+  p.votes = [{ t: g.t, law: b.id, yes, seats, passed }, ...(p.votes ?? [])].slice(0, 8);
+  const tally = t('{y} a favor, {n} contra', { y: yes, n: seats - yes });
+  if (passed) {
+    const msg = enactLaw(g, b.id);
+    showResult(g, { title: t('Votação: {l}', { l: t(law.name) }), icon: law.icon, scene: 'trabalho', text: `${msg} (${tally})`, kind: 'good' });
+  } else {
+    p.blocked = { ...(p.blocked ?? {}), [b.id]: g.t + 12 };
+    p.approval = clamp(p.approval - 3);
+    showResult(g, { title: t('Votação: {l}', { l: t(law.name) }), icon: law.icon, scene: 'perigo', text: t('O projeto foi derrubado no legislativo ({v}).', { v: tally }), kind: 'bad' });
   }
 }
 

@@ -7,6 +7,8 @@ import { AMBITIONS } from '../sim/systems/ambitions';
 import type { Attraction, Gender, GameState, Person } from '../sim/types';
 import { useGame } from '../store';
 import { TALENTS } from '../sim/systems/god';
+import { OFFICES, HEAD_TITLE } from '../sim/data/politics';
+import '../sim/systems/godsim';
 import { fmtNum, retranslate, t } from '../i18n';
 import { Avatar } from './components/Avatar';
 import { ScoreBlock } from './components/Ribbons';
@@ -27,6 +29,8 @@ export function NewGameScreen({ canContinue, onContinue }: { canContinue: boolea
   const lang = useGame((s) => s.lang);
   const setLanguage = useGame((s) => s.setLanguage);
   const [talent, setTalent] = useState('');
+  const [skipAge, setSkipAge] = useState(0);
+  const [office, setOffice] = useState(-1);
 
   const preview: Person = useMemo(() => ({
     id: 'preview', firstName: first, lastName: last, gender, birth: 0, alive: true, traits: [],
@@ -114,8 +118,19 @@ export function NewGameScreen({ canContinue, onContinue }: { canContinue: boolea
               {TALENTS.map((x) => <option key={x.id} value={x.id}>{x.icon} {t(x.name)}</option>)}
             </select>
           </div>
+          <div className="field">
+            <label>⏩ {t('Simular até a idade')} {!premium && '🔒'}</label>
+            <input className="input" type="number" min={0} max={90} value={skipAge} disabled={!premium} onChange={(e) => setSkipAge(Math.max(0, Math.min(90, Number(e.target.value) || 0)))} aria-label={t('Simular até a idade')} />
+          </div>
+          <div className="field">
+            <label>🏛️ {t('Nascer já no cargo')} {!premium && '🔒'}</label>
+            <select className="input" value={office} disabled={!premium} onChange={(e) => setOffice(Number(e.target.value))} aria-label={t('Nascer já no cargo')}>
+              <option value={-1}>{t('Nenhum')}</option>
+              {OFFICES.map((o, i) => <option key={o.name} value={i}>{o.icon} {t(i === OFFICES.length - 1 ? (HEAD_TITLE[country.id]?.[0] ?? o.name) : o.name)}</option>)}
+            </select>
+          </div>
           <CasualToggle compact />
-          <button className="advance" style={{ width: '100%', marginTop: 6 }} disabled={!first.trim() || !last.trim()} onClick={() => { start({ firstName: first.trim(), lastName: last.trim(), gender, attraction, country: country.id, city, talent: premium && talent ? talent : undefined }); onContinue(); }}>
+          <button className="advance" style={{ width: '100%', marginTop: 6 }} disabled={!first.trim() || !last.trim()} onClick={() => { start({ firstName: first.trim(), lastName: last.trim(), gender, attraction, country: country.id, city, talent: premium && talent ? talent : undefined, skipToAge: premium && skipAge > 0 ? skipAge : undefined, office: premium && office >= 0 ? office : undefined }); onContinue(); }}>
             
             {t('👶 Nascer em')} {city}
           </button>

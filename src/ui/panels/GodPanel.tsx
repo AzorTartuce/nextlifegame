@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { t } from '../../i18n';
 import { formatMoney } from '../../sim/core';
 import { TRAITS } from '../../sim/data/traits';
+import { OFFICES } from '../../sim/data/politics';
 import { godEdit } from '../../sim/systems/god';
+import { godOffice, godSkip, godSkipToAge } from '../../sim/systems/godsim';
+import { officeName } from '../../sim/systems/politics';
 import type { GameState, Person, Stats } from '../../sim/types';
 import { useGame } from '../../store';
 import { STAT_META } from '../components/bits';
@@ -53,12 +56,47 @@ function Editor({ g, person, isMe }: { g: GameState; person: Person; isMe: boole
   );
 }
 
+function Simulator({ g }: { g: GameState }) {
+  const run = useGame((s) => s.run);
+  const [age, setAge] = useState(Math.min(99, Math.floor((g.t - g.player.birth) / 12) + 5));
+  const [office, setOffice] = useState(OFFICES.length - 1);
+  const dead = !!g.dead;
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div className="group-title">⏩ {t('Simular a vida')}</div>
+      <p className="small muted" style={{ margin: '0 0 8px' }}>{t('A vida segue sozinha: eventos são decididos ao acaso e a rotina vai no piloto automático. O tempo avança em turnos, então pode passar um pouco do pedido.')}</p>
+      <div className="btn-row">
+        {[[3, '+3 meses'], [6, '+6 meses'], [12, '+1 ano'], [36, '+3 anos'], [60, '+5 anos'], [120, '+10 anos']].map(([m, label]) => (
+          <button key={m} className="btn sm" disabled={dead} onClick={() => run(godSkip, m as number)}>{t(label as string)}</button>
+        ))}
+      </div>
+      <div className="ctrl" style={{ marginTop: 8 }}>
+        <div className="ctrl-head">🎂 {t('Pular até a idade')}</div>
+        <div className="btn-row">
+          <input className="input" type="number" min={1} max={110} value={age} onChange={(e) => setAge(Number(e.target.value))} aria-label={t('Pular até a idade')} style={{ width: 90 }} />
+          <button className="btn sm" disabled={dead || !age} onClick={() => run(godSkipToAge, age)}>{t('Ir')}</button>
+        </div>
+      </div>
+      <div className="ctrl">
+        <div className="ctrl-head">🏛️ {t('Assumir um cargo político')}</div>
+        <div className="btn-row">
+          <select className="input" value={office} onChange={(e) => setOffice(Number(e.target.value))} aria-label={t('Assumir um cargo político')}>
+            {OFFICES.map((o, i) => <option key={o.name} value={i}>{o.icon} {t(officeName(g, i))}</option>)}
+          </select>
+          <button className="btn sm" disabled={dead} onClick={() => run(godOffice, office)}>{t('Assumir o cargo')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function GodPanel({ g }: { g: GameState }) {
   const [id, setId] = useState(g.player.id);
   const npcs = Object.values(g.npcs).filter((n) => n.alive);
   const person: Person = id === g.player.id ? g.player : g.npcs[id] ?? g.player;
   return (
     <>
+      <Simulator g={g} />
       <select className="input" value={id} onChange={(e) => setId(e.target.value)} aria-label={t('Pessoa')} style={{ marginBottom: 10 }}>
         <option value={g.player.id}>{person === g.player || id === g.player.id ? g.player.firstName : ''} ({t('você')})</option>
         {npcs.map((n) => <option key={n.id} value={n.id}>{n.firstName} {n.lastName} · {n.role}</option>)}

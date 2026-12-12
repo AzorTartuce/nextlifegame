@@ -33,8 +33,11 @@ addEn({
 export function sentenceMonths(g: GameState, def: CrimeDef): number {
   const base = rrange(g, def.years[0], def.years[1]) * 12;
   const severity = JUSTICE[g.country] ?? 1;
-  const juvenile = ageYears(g) < 18 ? 0.25 : 1;
-  return Math.max(1, Math.round(base * severity * juvenile));
+  const minor = ageYears(g) < 18;
+  const probation = g.life.crime.ext.probation > 0 ? 1.3 : 1;
+  const months = Math.max(1, Math.round(base * severity * (minor ? 0.25 : 1) * probation));
+  // Menores vão para o reformatório: a medida socioeducativa tem teto de 3 anos.
+  return minor ? Math.min(36, months) : months;
 }
 
 const sentenceText = (months: number) => (months >= 24 ? t('Você pegou {n} anos de prisão.', { n: Math.round(months / 12) }) : t('Você pegou {n} meses de prisão.', { n: months }));
@@ -54,13 +57,25 @@ export function arrest(g: GameState, crimeId: string, why: 'flagrante' | 'invest
 export function serveSentence(g: GameState, months: number, crimeId: string) {
   const c = g.life.crime;
   c.trial = null;
-  c.record += 1;
+  const e = c.ext;
+  const minor = ageYears(g) < 18;
+  if (minor) { e.juvRecord += 1; e.reform = true; } else c.record += 1;
+  // Apreensão de bens: metade do dinheiro sujo é confiscada (a fiança protege).
+  const seize = e.bail ? 0 : Math.round(Math.min(e.dirty, Math.max(0, g.money)) * 0.5);
+  e.bail = false;
+  if (seize > 0) {
+    g.money -= seize;
+    e.dirty -= seize;
+    e.seized += seize;
+    pushFeed(g, '🏚️', t('A justiça confiscou {v} de origem ilícita.', { v: formatMoney(seize) }), 'bad');
+  }
   c.prison = { monthsLeft: months, total: months, crime: crimeId, conduct: 50, gang: null };
   c.fugitive = false;
   g.job = null;
   g.agenda.carreira = 0;
   changeStats(g, { felicidade: -15, estresse: 20 });
   pushFeed(g, '⛓️', sentenceText(months), 'bad');
+  if (minor) pushFeed(g, '🏫', t('Por ser menor de idade, você cumpre a medida no reformatório.'), 'info');
 }
 
 export function acquit(g: GameState) {
@@ -72,7 +87,7 @@ export function acquit(g: GameState) {
 function chanceOfSuccess(g: GameState, def: CrimeDef): number {
   const s = g.player.stats;
   const c = g.life.crime;
-  let p = def.base + s[def.stat] / 300 - c.heat / 300 + (g.life.talent === 'crime' ? 0.1 : 0);
+  let p = def.base + s[def.stat] / 300 - c.heat / 300 + (g.life.talent === 'crime' ? 0.1 : 0) + c.ext.rep / 600;
   if (def.weapon || def.kind === 'violento') p += c.weapon ? 0.12 : 0;
   if (g.life.health.martial) p += Math.floor(g.life.health.martial.belt) * 0.015;
   if (def.weapon && !c.weapon) p -= 0.08;
@@ -95,11 +110,13 @@ export function resolveCrime(g: GameState, def: CrimeDef, ok: boolean, lootMult 
   if (def.kind === 'furto') bump(g, 'thefts');
   g.life.crime.last = def.id;
   changeKarma(g, def.karma);
-  g.life.crime.heat = clamp(g.life.crime.heat + def.heat);
+  const e = g.life.crime.ext;
+  g.life.crime.heat = clamp(g.life.crime.heat + def.heat * (e.cop > 0 ? 0.6 : 1) * (e.probation > 0 ? 1.5 : 1));
 
   if (ok) {
     const gain = loot(g, def, lootMult);
-    if (gain > 0) changeMoney(g, gain, acc);
+    if (gain > 0) { changeMoney(g, gain, acc); e.dirty += gain; }
+    if (def.heat >= 10) e.rep = clamp(e.rep + 2);
     if (def.id === 'assassinato') bump(g, 'kills');
     changeStats(g, { estresse: 6 + Math.round(def.heat / 6), felicidade: def.id === 'assassinato' ? -18 : 3 }, acc);
     // O risco de morrer na ação conta mesmo quando dá certo.
@@ -147,6 +164,8 @@ export function crimeTick(g: GameState, acc: Deltas) {
     }
     if (p.monthsLeft <= 0) {
       c.prison = null;
+      if (c.ext.reform) c.ext.reform = false;
+      else c.ext.probation = 12;
       changeStats(g, { felicidade: 12, estresse: -15 }, acc);
       pushFeed(g, '🔓', t('Você cumpriu a pena e foi solto. A ficha, no entanto, ficou.'), 'info');
     }
@@ -179,7 +198,9 @@ function mafiaTick(g: GameState, acc: Deltas) {
   const gang = g.life.crime.gang;
   if (!gang) return;
   const rank = GANG_RANKS[gang.rank];
-  changeMoney(g, Math.round(rank.pay * (0.5 + gang.loyalty / 100)), acc);
+  const pay = Math.round(rank.pay * (0.5 + gang.loyalty / 100));
+  changeMoney(g, pay, acc);
+  g.life.crime.ext.dirty += pay;
   gang.loyalty = clamp(gang.loyalty + rint(g, -3, 2));
   g.life.crime.heat = clamp(g.life.crime.heat + 1.5 + gang.rank);
   if (gang.loyalty <= 5 && chance(g, 0.15)) queueDeath(g, 'execucao');

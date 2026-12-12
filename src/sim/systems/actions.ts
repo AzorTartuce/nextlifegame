@@ -5,7 +5,7 @@ import type { Deltas, GameState, MinigameResult } from '../types';
 
 export type ActionGroup =
   | 'saude' | 'beleza' | 'viagem' | 'crime' | 'cassino' | 'pets' | 'musica' | 'atuacao' | 'esporte'
-  | 'politica' | 'mafia' | 'espaco' | 'familia' | 'escola' | 'prisao' | 'vicios' | 'cirurgia' | 'lazer' | 'licenca' | 'campanha' | 'mandato' | 'banda' | 'estudio' | 'cinema' | 'atletismo' | 'nasa';
+  | 'politica' | 'mafia' | 'espaco' | 'familia' | 'escola' | 'prisao' | 'vicios' | 'cirurgia' | 'lazer' | 'licenca' | 'campanha' | 'mandato' | 'banda' | 'estudio' | 'cinema' | 'atletismo' | 'nasa' | 'negocio_ilegal' | 'corrupcao' | 'freela' | 'renda';
 
 export interface ActionDef {
   id: string;

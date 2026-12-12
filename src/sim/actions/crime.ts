@@ -87,6 +87,7 @@ function mission(g: GameState, name: string, icon: string, kind: 'ganho' | 'guer
     if (chance(g, 0.72)) {
       const gain = Math.round(rrange(g, 800, 4000) * rank);
       changeMoney(g, gain);
+      g.life.crime.ext.dirty += gain;
       gang.loyalty = clamp(gang.loyalty + 4);
       g.life.crime.mafiaMissions += 1;
       g.life.crime.heat = clamp(g.life.crime.heat + 10);

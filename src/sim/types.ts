@@ -55,7 +55,7 @@ export type Agenda = Record<ActivityId, number>;
 export type EduLevel = 'nenhum' | 'fundamental' | 'medio' | 'superior';
 export type CourseId =
   | 'tecnologia' | 'saude' | 'negocios' | 'direito' | 'artes' | 'educacao' | 'engenharia' | 'arquitetura' | 'psicologia'
-  | 'odontologia' | 'veterinaria' | 'farmacia' | 'jornalismo' | 'ciencias' | 'contabilidade' | 'gastronomia';
+  | 'odontologia' | 'veterinaria' | 'farmacia' | 'jornalismo' | 'ciencias' | 'contabilidade' | 'gastronomia' | 'relacoes' | 'letras';
 
 export interface Education {
   level: EduLevel;
@@ -79,7 +79,10 @@ export interface JobOffer {
   applied?: boolean;
 }
 
-export type SectorId = 'cafe' | 'roupas' | 'app' | 'academia';
+export type SectorId =
+  | 'cafe' | 'roupas' | 'app' | 'academia'
+  | 'restaurante' | 'eletronicos' | 'agencia' | 'games' | 'fabrica' | 'clinica'
+  | 'idiomas' | 'ecommerce' | 'barbearia' | 'transportadora' | 'agro';
 
 export interface CompanyMonth {
   t: number;
@@ -90,6 +93,8 @@ export interface CompanyMonth {
   demand: number;
   capacity: number;
   cash: number;
+  /** Juros do empréstimo pagos no mês (já incluídos em costs). */
+  interest?: number;
 }
 
 export interface Company {
@@ -109,6 +114,12 @@ export interface Company {
   /** Pró-labore mensal que vai para o bolso do dono. */
   salaryDraw: number;
   negativeMonths: number;
+  /** Empréstimo em aberto (principal). Ausente em saves antigos = 0. */
+  debt?: number;
+  /** Parcela mensal fixa do empréstimo. */
+  debtPay?: number;
+  /** Mês da última reestruturação (plano de recuperação). */
+  restructuredAt?: number;
   last: CompanyMonth | null;
   history: CompanyMonth[];
 }
@@ -322,6 +333,35 @@ export interface CrimeState {
   /** Julgamento em andamento. */
   trial: null | { crime: string; months: number };
   mafiaMissions: number;
+  /** Negócios ilegais, dinheiro sujo, corrupção e juventude (ver systems/crimeops.ts). */
+  ext: CrimeExt;
+}
+
+export interface CrimeOp { id: string; level: number; since: number }
+export interface CrimeExt {
+  /** Dinheiro de origem ilegal ainda não lavado (parte do saldo). */
+  dirty: number;
+  ops: CrimeOp[];
+  crew: number;
+  turf: number;
+  /** Fama na rua (0 a 100). */
+  rep: number;
+  /** Advogado criminalista de confiança (mensalidade). */
+  lawyer: boolean;
+  /** Meses restantes de proteção paga a policiais. */
+  cop: number;
+  bribes: number;
+  laundered: number;
+  seized: number;
+  /** Fiança paga: protege os bens do confisco no próximo julgamento. */
+  bail: boolean;
+  /** Condenações de menor (ficha selada aos 18). */
+  juvRecord: number;
+  /** Cumprindo pena em reformatório. */
+  reform: boolean;
+  /** Meses de condicional após a soltura. */
+  probation: number;
+  lastLaunder: number;
 }
 
 export interface Pet {
@@ -352,6 +392,12 @@ export interface PoliticsCareer {
   scandals: number;
   laws: string[];
   campaign: null | { office: number; months: number; support: number; opp: number };
+  /** Projeto de lei em tramitação (um por vez). `bonus` vem de negociação e acordos. */
+  bill?: null | { id: string; left: number; bonus: number };
+  /** Projetos derrotados: mês em que pode ser reapresentado. */
+  blocked?: Record<string, number>;
+  /** Últimas votações (mais recente primeiro). */
+  votes?: { t: number; law: string; yes: number; seats: number; passed: boolean }[];
 }
 export interface SpaceCareer { stage: number; trainingLeft: number; missions: number }
 
@@ -361,6 +407,36 @@ export interface SpecialState {
   sport: SportCareer | null;
   politics: PoliticsCareer | null;
   space: SpaceCareer | null;
+}
+
+/** Renda fora do emprego comum: freelas, royalties, canal de vídeo, pequenos negócios e revenda. */
+export interface RendaAsset {
+  id: number;
+  /** livro | musica | vending | lavanderia | carrinho | bikes */
+  kind: string;
+  name: string;
+  t: number;
+  /** Quanto custou (negócios) ou 0. */
+  cost: number;
+  /** 0 a 100 (obras) ou multiplicador de ponto (negócios, ~0,7 a 1,3). */
+  quality: number;
+  /** Multiplicador extra (best-seller, hit). */
+  boost: number;
+}
+
+export interface RendaChannel { name: string; subs: number; videos: number; lastPost: number }
+
+export interface RendaState {
+  /** Reputação de freelancer (0 a 100). */
+  rep: number;
+  gigs: number;
+  assets: RendaAsset[];
+  channel: RendaChannel | null;
+  /** Lotes de mercadoria para revenda. */
+  stock: { cost: number; ready: number }[];
+  /** Renda extra do último mês. */
+  month: number;
+  total: number;
 }
 
 export interface LifeState {
@@ -379,6 +455,7 @@ export interface LifeState {
   special: SpecialState;
   pets: Pet[];
   travel: TravelState;
+  renda: RendaState;
 }
 
 export interface MinigameState {

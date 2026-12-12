@@ -1,6 +1,7 @@
 import { targetShift } from './modifiers';
 import { specialHours } from './special';
 import { bonuses, junkPenalty } from './shop';
+import { bicoMonth } from './renda';
 import { ageYears, changeMoney, changeRelation, changeStats, clamp, currentPolicy, hasTrait, npcsByRole, partnerOf } from '../core';
 import { ACTIVITIES, WAKING_HOURS, type ActivityDef } from '../data/activities';
 import { careerById } from '../data/careers';
@@ -135,8 +136,9 @@ export function agendaTick(g: GameState, acc: Deltas) {
     if (leisureCost > 0 && g.money > 0) changeMoney(g, -Math.round(leisureCost), acc);
   }
   if (a.bico > 0) {
-    const rate = 9 + p.stats.inteligencia * 0.08 + p.stats.carisma * 0.05;
-    changeMoney(g, Math.round(a.bico * 4.3 * rate), acc);
+    const pay = bicoMonth(g, a.bico);
+    changeMoney(g, pay, acc);
+    g.life.renda.total += pay;
   }
 
   // Tempo social mantém as relações próximas.

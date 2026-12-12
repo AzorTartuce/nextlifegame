@@ -10,6 +10,7 @@ import { HealthPanel } from './HealthPanel';
 import { LazerPanel } from './LazerPanel';
 import { PetsPanel } from './PetsPanel';
 import { TravelPanel } from './TravelPanel';
+import { RendaPanel } from './RendaPanel';
 import { RuaPanel } from './RuaPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { ShopPanel } from './ShopPanel';
@@ -51,6 +52,7 @@ export const APPS: AppDef[] = [
     badge: (g) => (g.life.crime.prison ? { text: '⛓️', alert: true } : g.life.crime.heat >= 60 ? { text: '🚨', alert: true } : null),
     render: (g) => <RuaPanel g={g} />,
   },
+  { id: 'renda', icon: '💸', name: 'Renda extra', minAge: 12, render: (g) => <RendaPanel g={g} /> },
   { id: 'pets', icon: '🐾', name: 'Pets', minAge: 10, render: (g) => <PetsPanel g={g} /> },
   { id: 'ajustes', icon: '⚙️', name: 'Ajustes', minAge: 0, render: (g) => <SettingsPanel g={g} /> },
 ];
